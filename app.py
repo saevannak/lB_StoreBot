@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TOKEN = os.getenv("BOT_TOKEN")
 
 ABA_QR = BASE_DIR / "aba_qr_name.jpg"
-ACLEDA_QR = BASE_DIR / "acleda_qr_name.jpg"
+ACLEDA_QR = BASE_DIR / "អេសុីលីដា_qr_name.jpg"
 
 @app.route("/")
 def home():
