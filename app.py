@@ -99,12 +99,15 @@ def home():
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "❤️ សូមស្វាគមន៍មកកាន់ lB Store!\n"
-        "ហាងលក់ទំនិញចម្រុះ 🛍️\n\n"
-        "សូមជ្រើសរើសមុខងារ៖",
-        reply_markup=main_menu()
-    )
+    logger.info("START COMMAND RECEIVED")
+
+    if update.message:
+        await update.message.reply_text(
+            "❤️ សូមស្វាគមន៍មកកាន់ lB Store!\n"
+            "ហាងលក់ទំនិញចម្រុះ 🛍️\n\n"
+            "សូមជ្រើសរើសមុខងារ៖",
+            reply_markup=main_menu()
+        )
 
 
 async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
