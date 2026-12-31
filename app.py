@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TOKEN = os.getenv("BOT_TOKEN")
 
 ABA_QR = BASE_DIR / "aba_qr_name.jpg"
-អេសុីលីដា_QR = BASE_DIR / "acleda_qr_name.jpg"
+ACLIDA_QR = BASE_DIR / "acleda_qr_name.jpg"
 
 @app.route("/")
 def home():
@@ -63,10 +63,10 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif query.data in ("aba", "acleda"):
         if query.data == "aba":
             qr_file = ABA_QR
-            caption = "🔴 ABA BANK\nឈ្មោះគណនី៖ VANNAK SAE"
+            caption = "🔴 ABA\nឈ្មោះគណនី៖ VANNAK SAE"
         else:
             qr_file = ACLEDA_QR
-            caption = "🟡 ACLEDA BANK\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
+            caption = "🟡 អេសុីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
 
         if qr_file.exists():
             with open(qr_file, "rb") as photo:
