@@ -51,8 +51,8 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if query.data == "payment":
         keyboard = [
-            [InlineKeyboardButton("🔴 ABA Bank", callback_data="aba")],
-            [InlineKeyboardButton("🟡 ACLEDA Bank", callback_data="acleda")],
+            [InlineKeyboardButton("🔴 ABA", callback_data="aba")],
+            [InlineKeyboardButton("🟡 អេសុីលីដា", callback_data="acleda")],
             [InlineKeyboardButton("⬅️ ត្រឡប់", callback_data="home")]
         ]
         await query.message.reply_text(
