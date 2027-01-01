@@ -22,10 +22,8 @@ app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parent
 TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
-
 ABA_QR = BASE_DIR / "aba_qr_name.jpg"
 ACLEDA_QR = BASE_DIR / "អេសុីលីដា_qr_name.jpg"
-
 DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR)))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_FILE = DATA_DIR / "store.db"
@@ -43,71 +41,36 @@ def db():
 
 def init_db():
     with db() as c:
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS products (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                price REAL NOT NULL,
-                stock INTEGER NOT NULL,
-                photo TEXT,
-                category TEXT NOT NULL DEFAULT 'men',
-                sizes TEXT NOT NULL DEFAULT 'S,M,L,XL,XXL'
-            )
-        """)
-
-        cols = {
-            row[1] for row in
-            c.execute("PRAGMA table_info(products)").fetchall()
-        }
-
+        c.execute("""CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            price REAL NOT NULL,
+            stock INTEGER NOT NULL,
+            photo TEXT,
+            category TEXT NOT NULL DEFAULT 'men',
+            sizes TEXT NOT NULL DEFAULT 'S,M,L,XL,XXL'
+        )""")
+        # Upgrade an existing database without deleting products.
+        cols = {row[1] for row in c.execute("PRAGMA table_info(products)").fetchall()}
         if "category" not in cols:
-            c.execute("""
-                ALTER TABLE products
-                ADD COLUMN category TEXT NOT NULL DEFAULT 'men'
-            """)
-
+            c.execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT 'men'")
         if "sizes" not in cols:
-            c.execute("""
-                ALTER TABLE products
-                ADD COLUMN sizes TEXT NOT NULL DEFAULT 'S,M,L,XL,XXL'
-            """)
+            c.execute("ALTER TABLE products ADD COLUMN sizes TEXT NOT NULL DEFAULT 'S,M,L,XL,XXL'")
 
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                name TEXT,
-                phone TEXT,
-                address TEXT,
-                total REAL,
-                status TEXT DEFAULT 'បានទទួល Order',
-                receipt TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS order_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                order_id INTEGER,
-                product_id INTEGER,
-                name TEXT,
-                price REAL,
-                quantity INTEGER,
-                size TEXT DEFAULT ''
-            )
-        """)
-
-        item_cols = {
-            row[1] for row in
-            c.execute("PRAGMA table_info(order_items)").fetchall()
-        }
-
+        c.execute("""CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER, name TEXT, phone TEXT, address TEXT,
+            total REAL, status TEXT DEFAULT 'បានទទួល Order', receipt TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""")
+        c.execute("""CREATE TABLE IF NOT EXISTS order_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id INTEGER, product_id INTEGER, name TEXT,
+            price REAL, quantity INTEGER, size TEXT DEFAULT ''
+        )""")
+        item_cols = {row[1] for row in c.execute("PRAGMA table_info(order_items)").fetchall()}
         if "size" not in item_cols:
-            c.execute("""
-                ALTER TABLE order_items
-                ADD COLUMN size TEXT DEFAULT ''
-            """)
+            c.execute("ALTER TABLE order_items ADD COLUMN size TEXT DEFAULT ''")
 
 
 init_db()
@@ -119,42 +82,22 @@ def is_admin(uid):
 
 def main_menu():
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton(
-            "👨 សម្រាប់បុរស", callback_data="category:men"
-        )],
-        [InlineKeyboardButton(
-            "👩 សម្រាប់នារី", callback_data="category:women"
-        )],
+        [InlineKeyboardButton("👨 សម្រាប់បុរស", callback_data="category:men")],
+        [InlineKeyboardButton("👩 សម្រាប់នារី", callback_data="category:women")],
         [InlineKeyboardButton("🛒 កន្ត្រក", callback_data="cart")],
-        [InlineKeyboardButton(
-            "📦 Order របស់ខ្ញុំ", callback_data="myorders"
-        )],
-        [InlineKeyboardButton(
-            "💳 ទូទាត់ប្រាក់", callback_data="payment"
-        )],
-        [InlineKeyboardButton(
-            "📞 ទំនាក់ទំនង", callback_data="contact"
-        )]
+        [InlineKeyboardButton("📦 Order របស់ខ្ញុំ", callback_data="myorders")],
+        [InlineKeyboardButton("💳 ទូទាត់ប្រាក់", callback_data="payment")],
+        [InlineKeyboardButton("📞 ទំនាក់ទំនង", callback_data="contact")]
     ])
 
 
 def admin_menu():
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton(
-            "➕ បន្ថែមអាវ", callback_data="add"
-        )],
-        [InlineKeyboardButton(
-            "👨 មើលអាវបុរស", callback_data="category:men"
-        )],
-        [InlineKeyboardButton(
-            "👩 មើលអាវនារី", callback_data="category:women"
-        )],
-        [InlineKeyboardButton(
-            "🧾 មើល Orders", callback_data="orders"
-        )],
-        [InlineKeyboardButton(
-            "🏠 ម៉ឺនុយដើម", callback_data="home"
-        )]
+        [InlineKeyboardButton("➕ បន្ថែមអាវ", callback_data="add")],
+        [InlineKeyboardButton("👨 មើលអាវបុរស", callback_data="category:men")],
+        [InlineKeyboardButton("👩 មើលអាវនារី", callback_data="category:women")],
+        [InlineKeyboardButton("🧾 មើល Orders", callback_data="orders")],
+        [InlineKeyboardButton("🏠 ម៉ឺនុយដើម", callback_data="home")]
     ])
 
 
@@ -165,606 +108,292 @@ def home():
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.clear()
-
     await update.message.reply_text(
         "❤️ សូមស្វាគមន៍មកកាន់ lB Store!\n"
         "👕 ហាងលក់សម្លៀកបំពាក់បុរស និងនារី\n"
-        "💵 រូបិយប័ណ្ណ៖ USD ($)\n\n"
-        "សូមជ្រើសរើសប្រភេទទំនិញ៖",
+        "💵 រូបិយប័ណ្ណ៖ USD ($)\n\nសូមជ្រើសរើសប្រភេទទំនិញ៖",
         reply_markup=main_menu()
     )
 
 
 async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
-        await update.message.reply_text(
-            "⛔ អ្នកមិនមានសិទ្ធិ Admin ទេ។"
-        )
+        await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិ Admin ទេ។")
         return
-
     context.user_data.clear()
-
-    await update.message.reply_text(
-        "👨‍💼 ផ្ទាំងគ្រប់គ្រង lB Store",
-        reply_markup=admin_menu()
-    )
+    await update.message.reply_text("👨‍💼 ផ្ទាំងគ្រប់គ្រង lB Store", reply_markup=admin_menu())
 
 
 async def show_products(message, category):
     with db() as c:
         products = c.execute(
-            "SELECT * FROM products WHERE category=? ORDER BY id DESC",
-            (category,)
+            "SELECT * FROM products WHERE category=? ORDER BY id DESC", (category,)
         ).fetchall()
-
     label = "បុរស" if category == "men" else "នារី"
-
     if not products:
-        await message.reply_text(
-            f"👕 មិនទាន់មានអាវសម្រាប់{label}ទេ។"
-        )
+        await message.reply_text(f"👕 មិនទាន់មានអាវសម្រាប់{label}ទេ។")
         return
-
     for p in products:
-        sizes = [
-            s.strip() for s in
-            (p["sizes"] or "").split(",") if s.strip()
-        ]
-
+        sizes = [s.strip() for s in (p["sizes"] or "").split(",") if s.strip()]
         caption = (
-            f"👕 {p['name']}\n"
-            f"💵 តម្លៃ៖ {money(p['price'])}\n"
-            f"📏 ទំហំ៖ {', '.join(sizes)}\n"
+            f"👕 {p['name']}\n💵 តម្លៃ៖ {money(p['price'])}\n"
+            f"📏 ទំហំ៖ {', '.join(sizes) if sizes else 'មិនបានកំណត់'}\n"
             f"📦 ស្តុក៖ {p['stock']}"
         )
-
         if sizes and p["stock"] > 0:
-            rows = [
-                [InlineKeyboardButton(
-                    f"ទំហំ {s} · 🛒 ទិញ",
-                    callback_data=f"size:{p['id']}:{s}"
-                )]
-                for s in sizes
-            ]
+            rows = [[InlineKeyboardButton(f"ទំហំ {s} · 🛒 ទិញ", callback_data=f"size:{p['id']}:{s}")] for s in sizes]
             keyboard = InlineKeyboardMarkup(rows)
         else:
-            keyboard = InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "❌ អស់ស្តុក", callback_data="noop"
-                )
-            ]])
-
+            keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("❌ អស់ស្តុក", callback_data="noop")]])
         if p["photo"]:
-            await message.reply_photo(
-                p["photo"],
-                caption=caption,
-                reply_markup=keyboard
-            )
+            await message.reply_photo(p["photo"], caption=caption, reply_markup=keyboard)
         else:
-            await message.reply_text(
-                caption,
-                reply_markup=keyboard
-            )
+            await message.reply_text(caption, reply_markup=keyboard)
 
 
 async def show_cart(message, context, uid):
     carts = context.application.bot_data.setdefault("carts", {})
     cart = carts.get(uid, {})
-
     if not cart:
-        await message.reply_text(
-            "🛒 កន្ត្រករបស់អ្នកនៅទទេ។"
-        )
+        await message.reply_text("🛒 កន្ត្រករបស់អ្នកនៅទទេ។")
         return
-
     total = 0
     lines = ["🛒 កន្ត្រករបស់អ្នក៖"]
-
     with db() as c:
         for (pid, size), qty in cart.items():
-            p = c.execute(
-                "SELECT * FROM products WHERE id=?",
-                (pid,)
-            ).fetchone()
-
+            p = c.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
             if p:
                 subtotal = p["price"] * qty
                 total += subtotal
-                lines.append(
-                    f"\n{p['name']} · ទំហំ {size} "
-                    f"× {qty} = {money(subtotal)}"
-                )
-
+                lines.append(f"\n{p['name']} · ទំហំ {size} × {qty} = {money(subtotal)}")
     lines.append(f"\n\n💰 សរុប៖ {money(total)}")
+    await message.reply_text("".join(lines), reply_markup=InlineKeyboardMarkup([
+        [InlineKeyboardButton("🗑️ លុបកន្ត្រក", callback_data="clearcart")],
+        [InlineKeyboardButton("✅ បញ្ជាទិញ", callback_data="checkout")],
+        [InlineKeyboardButton("⬅️ បន្តទិញ", callback_data="home")]
+    ]))
 
-    await message.reply_text(
-        "".join(lines),
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(
-                "🗑️ លុបកន្ត្រក", callback_data="clearcart"
-            )],
-            [InlineKeyboardButton(
-                "✅ បញ្ជាទិញ", callback_data="checkout"
-            )],
-            [InlineKeyboardButton(
-                "⬅️ បន្តទិញ", callback_data="home"
-            )]
-        ])
-    )
-    async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-
     data = q.data or ""
     uid = q.from_user.id
     carts = context.application.bot_data.setdefault("carts", {})
 
     if data == "noop":
         return
-
     if data == "home":
-        await q.message.reply_text(
-            "🏠 ម៉ឺនុយ lB Store",
-            reply_markup=main_menu()
-        )
-
+        await q.message.reply_text("🏠 ម៉ឺនុយ lB Store", reply_markup=main_menu())
     elif data.startswith("category:"):
         category = data.split(":", 1)[1]
-
         if category in ("men", "women"):
             await show_products(q.message, category)
-
     elif data.startswith("size:"):
         try:
             _, pid_text, size = data.split(":", 2)
             pid = int(pid_text)
         except (ValueError, TypeError):
-            await q.message.reply_text(
-                "ទិន្នន័យទំហំមិនត្រឹមត្រូវ។"
-            )
+            await q.message.reply_text("ទិន្នន័យទំហំមិនត្រឹមត្រូវ។")
             return
-
         with db() as c:
-            p = c.execute(
-                "SELECT * FROM products WHERE id=?",
-                (pid,)
-            ).fetchone()
-
+            p = c.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
         if not p or p["stock"] <= 0:
-            await q.message.reply_text(
-                "❌ អាវនេះអស់ស្តុកហើយ។"
-            )
+            await q.message.reply_text("❌ អាវនេះអស់ស្តុកហើយ។")
             return
-
-        allowed = [
-            s.strip() for s in
-            (p["sizes"] or "").split(",") if s.strip()
-        ]
-
+        allowed = [s.strip() for s in (p["sizes"] or "").split(",") if s.strip()]
         if size not in allowed:
-            await q.message.reply_text(
-                "ទំហំដែលបានជ្រើសមិនត្រឹមត្រូវ។"
-            )
+            await q.message.reply_text("ទំហំដែលបានជ្រើសមិនត្រឹមត្រូវ។")
             return
-
         user_cart = carts.setdefault(uid, {})
         key = (pid, size)
         new_qty = user_cart.get(key, 0) + 1
-
-        if new_qty > p["stock"]:
-            await q.message.reply_text(
-                "❌ ចំនួនលើសស្តុកដែលមាន។"
-            )
+        total_for_product = sum(qty for (cart_pid, _), qty in user_cart.items() if cart_pid == pid) + 1
+        if total_for_product > p["stock"]:
+            await q.message.reply_text("❌ ចំនួនសរុបលើសស្តុកដែលមាន។")
             return
-
         user_cart[key] = new_qty
-
         await q.message.reply_text(
-            f"✅ បានបន្ថែម {p['name']} "
-            f"ទំហំ {size} ទៅកន្ត្រក!",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "🛒 មើលកន្ត្រក", callback_data="cart"
-                )
-            ]])
+            f"✅ បានបន្ថែម {p['name']} ទំហំ {size} ទៅកន្ត្រក!",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🛒 មើលកន្ត្រក", callback_data="cart")]])
         )
-
     elif data == "cart":
         await show_cart(q.message, context, uid)
-
     elif data == "clearcart":
         carts.pop(uid, None)
-        await q.message.reply_text(
-            "🗑️ បានលុបកន្ត្រករួចរាល់។"
-        )
-
+        await q.message.reply_text("🗑️ បានលុបកន្ត្រករួចរាល់។")
     elif data == "checkout":
         if q.message.chat.type != "private":
-            await q.message.reply_text(
-                "សូមបើក Bot ជាឯកជន ដើម្បីបញ្ជាទិញ។"
-            )
+            await q.message.reply_text("សូមបើក Bot ជាឯកជន ដើម្បីបញ្ជាទិញ។")
             return
-
         if not carts.get(uid):
-            await q.message.reply_text(
-                "កន្ត្រកនៅទទេ។"
-            )
+            await q.message.reply_text("កន្ត្រកនៅទទេ។")
             return
-
         context.user_data["step"] = "customer_name"
-        await q.message.reply_text(
-            "សូមបញ្ចូលឈ្មោះអ្នកទិញ៖"
-        )
-
+        await q.message.reply_text("សូមបញ្ចូលឈ្មោះអ្នកទិញ៖")
     elif data == "payment":
-        await q.message.reply_text(
-            "💳 សូមជ្រើសរើសធនាគារ៖",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(
-                    "🔴 ABA", callback_data="aba"
-                )],
-                [InlineKeyboardButton(
-                    "🟡 អេស៊ីលីដា", callback_data="acleda"
-                )]
-            ])
-        )
-
+        await q.message.reply_text("💳 សូមជ្រើសរើសធនាគារ៖", reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("🔴 ABA", callback_data="aba")],
+            [InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")]
+        ]))
     elif data in ("aba", "acleda"):
         order_id = context.user_data.get("last_order")
-
         if not order_id:
-            await q.message.reply_text(
-                "សូមបញ្ជាទិញជាមុនសិន "
-                "មុនពេលទូទាត់ប្រាក់។"
-            )
+            await q.message.reply_text("សូមបញ្ជាទិញជាមុនសិន មុនពេលទូទាត់ប្រាក់។")
             return
-
         file = ABA_QR if data == "aba" else ACLEDA_QR
-
-        caption = (
-            "🔴 ABA\nឈ្មោះគណនី៖ VANNAK SAE"
-            if data == "aba"
-            else "🟡 អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
-        )
-
+        caption = "🔴 ABA\nឈ្មោះគណនី៖ VANNAK SAE" if data == "aba" else "🟡 អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
         if not file.exists():
-            await q.message.reply_text(
-                "រកមិនឃើញ QR Code។ សូមទាក់ទង Admin។"
-            )
+            await q.message.reply_text("រកមិនឃើញ QR Code។ សូមទាក់ទង Admin។")
             return
-
         with open(file, "rb") as photo:
-            await q.message.reply_photo(
-                photo,
-                caption=caption
-            )
-
+            await q.message.reply_photo(photo, caption=caption)
         context.user_data["step"] = "receipt"
-
-        await q.message.reply_text(
-            f"📸 សូមផ្ញើរូបបង្កាន់ដៃ "
-            f"សម្រាប់ Order #{order_id}។"
-        )
-
+        await q.message.reply_text(f"📸 សូមផ្ញើរូបបង្កាន់ដៃសម្រាប់ Order #{order_id}។")
     elif data == "myorders":
         with db() as c:
-            rows = c.execute(
-                """SELECT * FROM orders
-                   WHERE user_id=?
-                   ORDER BY id DESC LIMIT 10""",
-                (uid,)
-            ).fetchall()
-
+            rows = c.execute("SELECT * FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 10", (uid,)).fetchall()
         if not rows:
-            await q.message.reply_text(
-                "អ្នកមិនទាន់មាន Order ទេ។"
-            )
+            await q.message.reply_text("អ្នកមិនទាន់មាន Order ទេ។")
         else:
             for o in rows:
-                await q.message.reply_text(
-                    f"📦 Order #{o['id']}\n"
-                    f"💰 {money(o['total'])}\n"
-                    f"ស្ថានភាព៖ {o['status']}"
-                )
-
+                await q.message.reply_text(f"📦 Order #{o['id']}\n💰 {money(o['total'])}\nស្ថានភាព៖ {o['status']}")
     elif data == "contact":
-        await q.message.reply_text(
-            "📞 ទំនាក់ទំនង Admin lB Store\n\n"
-            "☎️ លេខទី១៖ 0968584887\n"
-            "☎️ លេខទី២៖ 0884758387"
-        )
-
+        await q.message.reply_text("📞 ទំនាក់ទំនង Admin lB Store\n\n☎️ លេខទី១៖ 0968584887\n☎️ លេខទី២៖ 0884758387")
     elif data == "add":
         if not is_admin(uid):
-            await q.message.reply_text(
-                "⛔ គ្មានសិទ្ធិ Admin ទេ។"
-            )
+            await q.message.reply_text("⛔ គ្មានសិទ្ធិ Admin ទេ។")
             return
-
         context.user_data.clear()
         context.user_data["admin_step"] = "category"
-
-        await q.message.reply_text(
-            "ជ្រើសរើសប្រភេទអាវ៖",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(
-                    "👨 សម្រាប់បុរស",
-                    callback_data="addcat:men"
-                )],
-                [InlineKeyboardButton(
-                    "👩 សម្រាប់នារី",
-                    callback_data="addcat:women"
-                )]
-            ])
-        )
-
+        await q.message.reply_text("ជ្រើសរើសប្រភេទអាវ៖", reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("👨 សម្រាប់បុរស", callback_data="addcat:men")],
+            [InlineKeyboardButton("👩 សម្រាប់នារី", callback_data="addcat:women")]
+        ]))
     elif data.startswith("addcat:"):
         if not is_admin(uid):
             return
-
         category = data.split(":", 1)[1]
-
         if category not in ("men", "women"):
             return
-
         context.user_data["pcategory"] = category
         context.user_data["admin_step"] = "name"
-
-        await q.message.reply_text(
-            "សូមបញ្ចូលឈ្មោះអាវ៖"
-        )
-
+        await q.message.reply_text("សូមបញ្ចូលឈ្មោះអាវ៖")
     elif data == "orders":
         if not is_admin(uid):
             return
-
         with db() as c:
-            rows = c.execute(
-                """SELECT * FROM orders
-                   ORDER BY id DESC LIMIT 20"""
-            ).fetchall()
-
+            rows = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 20").fetchall()
         if not rows:
-            await q.message.reply_text(
-                "មិនទាន់មាន Order ទេ។"
-            )
+            await q.message.reply_text("មិនទាន់មាន Order ទេ។")
             return
-
         for o in rows:
             await q.message.reply_text(
-                f"📦 Order #{o['id']}\n"
-                f"👤 {o['name']}\n"
-                f"☎️ {o['phone']}\n"
-                f"📍 {o['address']}\n"
-                f"💰 {money(o['total'])}\n"
-                f"ស្ថានភាព៖ {o['status']}"
+                f"📦 Order #{o['id']}\n👤 {o['name']}\n☎️ {o['phone']}\n"
+                f"📍 {o['address']}\n💰 {money(o['total'])}\nស្ថានភាព៖ {o['status']}"
             )
 
 
-async def text_handler(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     value = (update.message.text or "").strip()
-
     a_step = context.user_data.get("admin_step")
     step = context.user_data.get("step")
 
     if is_admin(uid) and a_step:
-
         if a_step == "name":
             if not value:
-                await update.message.reply_text(
-                    "សូមបញ្ចូលឈ្មោះអាវ។"
-                )
+                await update.message.reply_text("សូមបញ្ចូលឈ្មោះអាវ។")
                 return
-
             context.user_data["pname"] = value
             context.user_data["admin_step"] = "sizes"
-
-            await update.message.reply_text(
-                "បញ្ចូលទំហំដោយបំបែកសញ្ញាក្បៀស។\n"
-                "ឧទាហរណ៍៖ S,M,L,XL,XXL"
-            )
+            await update.message.reply_text("បញ្ចូលទំហំដោយបំបែកសញ្ញាក្បៀស។ ឧទាហរណ៍៖ S,M,L,XL,XXL")
             return
-
         elif a_step == "sizes":
-            sizes = [
-                s.strip().upper()
-                for s in value.split(",")
-                if s.strip()
-            ]
-
+            sizes = [s.strip().upper() for s in value.split(",") if s.strip()]
             if not sizes or len(sizes) > 20:
-                await update.message.reply_text(
-                    "សូមបញ្ចូលទំហំយ៉ាងហោចណាស់ ១។\n"
-                    "ឧទាហរណ៍៖ S,M,L,XL,XXL"
-                )
+                await update.message.reply_text("សូមបញ្ចូលទំហំយ៉ាងហោចណាស់ ១។ ឧទាហរណ៍៖ S,M,L,XL,XXL")
                 return
-
-            context.user_data["psizes"] = ",".join(
-                dict.fromkeys(sizes)
-            )
+            context.user_data["psizes"] = ",".join(dict.fromkeys(sizes))
             context.user_data["admin_step"] = "price"
-
-            await update.message.reply_text(
-                "បញ្ចូលតម្លៃជាដុល្លារ ($)៖\n"
-                "ឧទាហរណ៍៖ 10.50"
-            )
+            await update.message.reply_text("បញ្ចូលតម្លៃជាដុល្លារ ($)៖ ឧទាហរណ៍ 10.50")
             return
-
         elif a_step == "price":
             try:
-                price = float(
-                    value.replace(",", "")
-                    .replace("$", "").strip()
-                )
-
+                price = float(value.replace(",", "").replace("$", "").strip())
                 if price <= 0:
                     raise ValueError
-
             except (ValueError, TypeError):
-                await update.message.reply_text(
-                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ "
-                    "ឧទាហរណ៍៖ 10.50"
-                )
+                await update.message.reply_text("សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 10.50")
                 return
-
             context.user_data["pprice"] = price
             context.user_data["admin_step"] = "stock"
-
-            await update.message.reply_text(
-                "បញ្ចូលចំនួនស្តុកសរុប៖"
-            )
+            await update.message.reply_text("បញ្ចូលចំនួនស្តុកសរុប៖")
             return
-
         elif a_step == "stock":
             try:
                 stock = int(value)
-
                 if stock < 0:
                     raise ValueError
-
             except ValueError:
-                await update.message.reply_text(
-                    "សូមបញ្ចូលចំនួនគត់ 0 ឬច្រើនជាងនេះ។"
-                )
+                await update.message.reply_text("សូមបញ្ចូលចំនួនគត់ 0 ឬច្រើនជាងនេះ។")
                 return
-
             context.user_data["pstock"] = stock
             context.user_data["admin_step"] = "photo"
-
-            await update.message.reply_text(
-                "ផ្ញើរូបភាពអាវ ឬវាយ /skip។"
-            )
+            await update.message.reply_text("ផ្ញើរូបភាពអាវ ឬវាយ /skip។")
             return
-                if step == "customer_name":
+
+    if step == "customer_name":
         context.user_data["customer_name"] = value
         context.user_data["step"] = "customer_phone"
-
-        await update.message.reply_text(
-            "សូមបញ្ចូលលេខទូរស័ព្ទ៖"
-        )
-
+        await update.message.reply_text("សូមបញ្ចូលលេខទូរស័ព្ទ៖")
     elif step == "customer_phone":
         context.user_data["customer_phone"] = value
         context.user_data["step"] = "customer_address"
-
-        await update.message.reply_text(
-            "សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន៖"
-        )
-
+        await update.message.reply_text("សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន៖")
     elif step == "customer_address":
-        cart = context.application.bot_data.setdefault(
-            "carts", {}
-        ).get(uid, {})
-
+        cart = context.application.bot_data.setdefault("carts", {}).get(uid, {})
         if not cart:
-            await update.message.reply_text(
-                "កន្ត្រករបស់អ្នកនៅទទេ។"
-            )
+            await update.message.reply_text("កន្ត្រករបស់អ្នកនៅទទេ។")
             return
-
         total = 0
         valid_items = []
-
         with db() as c:
+            quantities_by_product = {}
             for (pid, size), qty in cart.items():
-                p = c.execute(
-                    "SELECT * FROM products WHERE id=?",
-                    (pid,)
-                ).fetchone()
-
+                quantities_by_product[pid] = quantities_by_product.get(pid, 0) + qty
+            for pid, total_qty in quantities_by_product.items():
+                p_check = c.execute("SELECT stock FROM products WHERE id=?", (pid,)).fetchone()
+                if not p_check or p_check["stock"] < total_qty:
+                    await update.message.reply_text("ស្តុកមិនគ្រប់ទេ។ សូមពិនិត្យកន្ត្រកម្តងទៀត។")
+                    return
+            for (pid, size), qty in cart.items():
+                p = c.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
                 if not p:
-                    await update.message.reply_text(
-                        "រកមិនឃើញទំនិញមួយចំនួនទេ។"
-                    )
+                    await update.message.reply_text("រកមិនឃើញទំនិញក្នុងកន្ត្រកទេ។")
                     return
-
-                valid_items.append((p, size, qty))
-
-            # Check total quantity per product.
-            product_totals = {}
-
-            for p, size, qty in valid_items:
-                product_totals[p["id"]] = (
-                    product_totals.get(p["id"], 0) + qty
-                )
-
-            for pid, qty in product_totals.items():
-                p = c.execute(
-                    "SELECT stock FROM products WHERE id=?",
-                    (pid,)
-                ).fetchone()
-
-                if not p or p["stock"] < qty:
-                    await update.message.reply_text(
-                        "ស្តុកមិនគ្រប់ទេ។ "
-                        "សូមពិនិត្យកន្ត្រកម្តងទៀត។"
-                    )
-                    return
-
-            for p, size, qty in valid_items:
                 total += p["price"] * qty
-
+                valid_items.append((p, size, qty))
             cur = c.execute(
-                """INSERT INTO orders
-                   (user_id,name,phone,address,total)
-                   VALUES(?,?,?,?,?)""",
-                (
-                    uid,
-                    context.user_data["customer_name"],
-                    context.user_data["customer_phone"],
-                    value,
-                    total
-                )
+                "INSERT INTO orders(user_id,name,phone,address,total) VALUES(?,?,?,?,?)",
+                (uid, context.user_data["customer_name"], context.user_data["customer_phone"], value, total)
             )
-
             order_id = cur.lastrowid
-
             for p, size, qty in valid_items:
                 c.execute(
-                    """INSERT INTO order_items
-                       (order_id,product_id,name,price,quantity,size)
-                       VALUES(?,?,?,?,?,?)""",
-                    (
-                        order_id,
-                        p["id"],
-                        p["name"],
-                        p["price"],
-                        qty,
-                        size
-                    )
+                    "INSERT INTO order_items(order_id,product_id,name,price,quantity,size) VALUES(?,?,?,?,?,?)",
+                    (order_id, p["id"], p["name"], p["price"], qty, size)
                 )
-
-            for pid, qty in product_totals.items():
-                c.execute(
-                    "UPDATE products SET stock=stock-? WHERE id=?",
-                    (qty, pid)
-                )
-
-        context.application.bot_data["carts"].pop(
-            uid, None
-        )
-
+                c.execute("UPDATE products SET stock=stock-? WHERE id=?", (qty, p["id"]))
+        context.application.bot_data["carts"].pop(uid, None)
         context.user_data.clear()
         context.user_data["last_order"] = order_id
-
         await update.message.reply_text(
-            f"✅ បានទទួលការបញ្ជាទិញដោយជោគជ័យ!\n"
-            f"📦 លេខ Order៖ #{order_id}\n"
-            f"💰 សរុប៖ {money(total)}\n\n"
-            f"សូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
+            f"✅ បានទទួលការបញ្ជាទិញដោយជោគជ័យ!\n📦 លេខ Order៖ #{order_id}\n"
+            f"💰 សរុប៖ {money(total)}\n\nសូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(
-                    "🔴 ធនាគារ អេប៊ីអេ",
-                    callback_data="aba"
-                )],
-                [InlineKeyboardButton(
-                    "🟡 ធនាគារ អេស៊ីលីដា",
-                    callback_data="acleda"
-                )]
+                [InlineKeyboardButton("🔴 ធនាគារ អេប៊ីអេ", callback_data="aba")],
+                [InlineKeyboardButton("🟡 ធនាគារ អេស៊ីលីដា", callback_data="acleda")]
             ])
         )
 
@@ -775,170 +404,73 @@ async def save_product(update, context):
     stock = context.user_data["pstock"]
     category = context.user_data["pcategory"]
     sizes = context.user_data["psizes"]
-
-    photo_id = context.user_data.pop(
-        "pending_photo", None
-    )
-
+    photo_id = context.user_data.pop("pending_photo", None)
     with db() as c:
         c.execute(
-            """INSERT INTO products
-               (name,price,stock,photo,category,sizes)
-               VALUES(?,?,?,?,?,?)""",
-            (
-                name,
-                price,
-                stock,
-                photo_id,
-                category,
-                sizes
-            )
+            "INSERT INTO products(name,price,stock,photo,category,sizes) VALUES(?,?,?,?,?,?)",
+            (name, price, stock, photo_id, category, sizes)
         )
-
     context.user_data.clear()
-
     label = "បុរស" if category == "men" else "នារី"
-
     await update.message.reply_text(
-        f"✅ បានបន្ថែមអាវសម្រាប់{label}រួចរាល់!\n"
-        f"👕 {name}\n"
-        f"📏 ទំហំ៖ {sizes}\n"
-        f"💵 តម្លៃ៖ {money(price)}\n"
-        f"📦 ស្តុក៖ {stock}",
+        f"✅ បានបន្ថែមអាវសម្រាប់{label}រួចរាល់!\n👕 {name}\n"
+        f"📏 ទំហំ៖ {sizes}\n💵 តម្លៃ៖ {money(price)}\n📦 ស្តុក៖ {stock}",
         reply_markup=admin_menu()
     )
 
 
-async def photo_handler(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
-
-    if (
-        is_admin(uid)
-        and context.user_data.get("admin_step") == "photo"
-    ):
-        context.user_data["pending_photo"] = (
-            update.message.photo[-1].file_id
-        )
-
+    if is_admin(uid) and context.user_data.get("admin_step") == "photo":
+        context.user_data["pending_photo"] = update.message.photo[-1].file_id
         await save_product(update, context)
         return
-
     if context.user_data.get("step") == "receipt":
         order_id = context.user_data.get("last_order")
-
         if not order_id:
-            await update.message.reply_text(
-                "រកមិនឃើញ Order។"
-            )
+            await update.message.reply_text("រកមិនឃើញ Order។")
             return
-
         photo_id = update.message.photo[-1].file_id
-
         with db() as c:
             c.execute(
-                """UPDATE orders
-                   SET receipt=?, status=?
-                   WHERE id=? AND user_id=?""",
-                (
-                    photo_id,
-                    "បានទទួលបង្កាន់ដៃ - រង់ចាំផ្ទៀងផ្ទាត់",
-                    order_id,
-                    uid
-                )
+                "UPDATE orders SET receipt=?, status=? WHERE id=? AND user_id=?",
+                (photo_id, "បានទទួលបង្កាន់ដៃ - រង់ចាំផ្ទៀងផ្ទាត់", order_id, uid)
             )
-
         context.user_data.pop("step", None)
-
-        await update.message.reply_text(
-            "📨 បានទទួលរូបបង្កាន់ដៃហើយ!\n"
-            "សូមរង់ចាំការផ្ទៀងផ្ទាត់ការទូទាត់។"
-        )
-
+        await update.message.reply_text("📨 បានទទួលរូបបង្កាន់ដៃហើយ! សូមរង់ចាំការផ្ទៀងផ្ទាត់ការទូទាត់។")
         if ADMIN_ID:
             try:
-                await context.bot.send_photo(
-                    ADMIN_ID,
-                    photo_id,
-                    caption=(
-                        f"បង្កាន់ដៃថ្មី Order #{order_id}\n"
-                        f"អតិថិជន៖ {uid}"
-                    )
-                )
+                await context.bot.send_photo(ADMIN_ID, photo_id, caption=f"បង្កាន់ដៃថ្មី Order #{order_id}\nអតិថិជន៖ {uid}")
             except Exception:
-                logger.exception(
-                    "Could not notify admin about receipt"
-                )
+                logger.exception("Could not notify admin about receipt")
 
 
-async def skip_photo(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
-    if not is_admin(update.effective_user.id):
+async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id) or context.user_data.get("admin_step") != "photo":
         return
-
-    if context.user_data.get("admin_step") != "photo":
-        return
-
     await save_product(update, context)
 
 
-async def cancel(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.clear()
-
-    await update.message.reply_text(
-        "បានបោះបង់ដំណើរការ។"
-    )
+    await update.message.reply_text("បានបោះបង់ដំណើរការ។")
 
 
 async def run_bot():
     if not TOKEN:
         raise RuntimeError("BOT_TOKEN is missing")
-
     application = Application.builder().token(TOKEN).build()
-
-    application.add_handler(
-        CommandHandler("start", start)
-    )
-    application.add_handler(
-        CommandHandler("admin", admin)
-    )
-    application.add_handler(
-        CommandHandler("skip", skip_photo)
-    )
-    application.add_handler(
-        CommandHandler("cancel", cancel)
-    )
-
-    application.add_handler(
-        CallbackQueryHandler(buttons)
-    )
-
-    application.add_handler(
-        MessageHandler(filters.PHOTO, photo_handler)
-    )
-
-    application.add_handler(
-        MessageHandler(
-            filters.TEXT & ~filters.COMMAND,
-            text_handler
-        )
-    )
-
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("admin", admin))
+    application.add_handler(CommandHandler("skip", skip_photo))
+    application.add_handler(CommandHandler("cancel", cancel))
+    application.add_handler(CallbackQueryHandler(buttons))
+    application.add_handler(MessageHandler(filters.PHOTO, photo_handler))
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
     await application.initialize()
     await application.start()
     await application.updater.start_polling()
-
-    logger.info(
-        "lB Store Bot started successfully"
-    )
-
+    logger.info("lB Store Bot started successfully")
     try:
         await asyncio.Event().wait()
     finally:
@@ -951,17 +483,10 @@ def bot_thread():
     try:
         asyncio.run(run_bot())
     except Exception:
-        logger.exception(
-            "Telegram bot stopped due to an error"
-        )
+        logger.exception("Telegram bot stopped due to an error")
 
 
 if TOKEN:
-    threading.Thread(
-        target=bot_thread,
-        daemon=True,
-        name="telegram-bot"
-    ).start()
+    threading.Thread(target=bot_thread, daemon=True, name="telegram-bot").start()
 else:
     logger.error("BOT_TOKEN is missing!")
-            
