@@ -230,17 +230,13 @@ async def show_cart(message, context, uid):
     )
 
 
+
 async def send_order_details(message, order, is_admin_view=False):
-    """Show every ordered item, including its product photo when available."""
+    """Show order details with clickable customer contact buttons."""
     with db() as c:
         items = c.execute(
             """
-            SELECT
-                oi.name,
-                oi.price,
-                oi.quantity,
-                oi.size,
-                p.photo
+            SELECT oi.name, oi.price, oi.quantity, oi.size, p.photo
             FROM order_items AS oi
             LEFT JOIN products AS p ON p.id = oi.product_id
             WHERE oi.order_id = ?
@@ -258,8 +254,35 @@ async def send_order_details(message, order, is_admin_view=False):
             f"📍 អាសយដ្ឋាន៖ {order['address'] or 'មិនមាន'}"
         ])
 
+        buttons = []
+        if order["user_id"]:
+            buttons.append(
+                InlineKeyboardButton(
+                    "👤 បើក Chat អតិថិជន",
+                    url=f"tg://user?id={order['user_id']}"
+                )
+            )
+
+        if order["phone"]:
+            buttons.append(
+                InlineKeyboardButton(
+                    "☎️ ហៅទូរស័ព្ទ",
+                    url=f"tel:{order['phone']}"
+                )
+            )
+
+        keyboard = InlineKeyboardMarkup(
+            [buttons] if buttons else []
+        ) if buttons else None
+    else:
+        keyboard = None
+
     header.extend(["", "🛍️ ព័ត៌មានទំនិញ៖"])
-    await message.reply_text("\n".join(header))
+
+    await message.reply_text(
+        "\n".join(header),
+        reply_markup=keyboard
+    )
 
     if not items:
         await message.reply_text(
@@ -280,9 +303,13 @@ async def send_order_details(message, order, is_admin_view=False):
             )
 
             photo_id = item["photo"]
+
             if photo_id:
                 try:
-                    await message.reply_photo(photo=photo_id, caption=caption)
+                    await message.reply_photo(
+                        photo=photo_id,
+                        caption=caption
+                    )
                 except Exception:
                     logger.exception(
                         "Could not send product photo for order %s",
@@ -300,6 +327,7 @@ async def send_order_details(message, order, is_admin_view=False):
         f"💰 សរុប Order៖ {money(order['total'] or 0)}\n"
         f"📌 ស្ថានភាព៖ {order['status'] or 'មិនទាន់កំណត់'}"
     )
+
 
 
 async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
