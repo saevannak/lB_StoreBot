@@ -456,10 +456,13 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("បានបោះបង់ដំណើរការ។")
 
 
+
 async def run_bot():
     if not TOKEN:
         raise RuntimeError("BOT_TOKEN is missing")
+
     application = Application.builder().token(TOKEN).build()
+
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("admin", admin))
     application.add_handler(CommandHandler("skip", skip_photo))
@@ -467,26 +470,57 @@ async def run_bot():
     application.add_handler(CallbackQueryHandler(buttons))
     application.add_handler(MessageHandler(filters.PHOTO, photo_handler))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
+
+    async def error_handler(update, context):
+        logger.exception(
+            "Telegram handler error",
+            exc_info=context.error
+        )
+
+    application.add_error_handler(error_handler)
+
     await application.initialize()
     await application.start()
-    await application.updater.start_polling()
-    logger.info("lB Store Bot started successfully")
+
     try:
+        await application.updater.start_polling(
+            drop_pending_updates=False,
+            poll_interval=1,
+            timeout=30
+        )
+        logger.info("lB Store Bot polling started successfully")
+
         await asyncio.Event().wait()
+
     finally:
-        await application.updater.stop()
-        await application.stop()
+        if application.updater.running:
+            await application.updater.stop()
+
+        if application.running:
+            await application.stop()
+
         await application.shutdown()
 
 
 def bot_thread():
-    try:
-        asyncio.run(run_bot())
-    except Exception:
-        logger.exception("Telegram bot stopped due to an error")
+    while True:
+        try:
+            logger.info("Starting lB Store Telegram Bot")
+            asyncio.run(run_bot())
+
+        except Exception:
+            logger.exception("Bot stopped. Restarting in 10 seconds")
+
+        logger.info("Waiting 10 seconds before restarting")
+        import time
+        time.sleep(10)
 
 
 if TOKEN:
-    threading.Thread(target=bot_thread, daemon=True, name="telegram-bot").start()
+    threading.Thread(
+        target=bot_thread,
+        daemon=True,
+        name="telegram-bot"
+    ).start()
 else:
     logger.error("BOT_TOKEN is missing!")
