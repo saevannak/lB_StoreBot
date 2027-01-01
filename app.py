@@ -328,7 +328,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ])
 
             await q.message.reply_text("\n".join(lines))           
-    async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     value = (update.message.text or "").strip()
     a_step = context.user_data.get("admin_step")
