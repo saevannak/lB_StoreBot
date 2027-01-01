@@ -406,9 +406,9 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         file = ABA_QR if data == "aba" else ACLEDA_QR
         caption = (
-            "🔴 ABA\nឈ្មោះគណនី៖ VANNAK SAE"
+            "🔴ABA\nឈ្មោះគណនី៖ VANNAK SAE"
             if data == "aba"
-            else "🟡 អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
+            else "🟡អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
         )
 
         if not file.exists():
