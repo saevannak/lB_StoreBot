@@ -391,8 +391,8 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             "💳 សូមជ្រើសរើសធនាគារ៖",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("🔴 ABA", callback_data="aba")],
-                [InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")]
+                [InlineKeyboardButton("🔴ABA", callback_data="aba")],
+                [InlineKeyboardButton("🟡អេស៊ីលីដា", callback_data="acleda")]
             ])
         )
 
