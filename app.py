@@ -763,8 +763,7 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     parse_mode="HTML"
                 )
             except Exception:
-                logger.exception(
-                    "Could not notify admin about receipt"
+                logger.exception("Could not notify admin about receipt"
                 )
                 logger.exception("Could not notify admin about receipt")
 
