@@ -673,10 +673,10 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"សូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton(
-                    "🔴 ធនាគារ អេប៊ីអេ", callback_data="aba"
+                    "🔴 ABA ", callback_data="aba"
                 )],
                 [InlineKeyboardButton(
-                    "🟡 ធនាគារ អេស៊ីលីដា", callback_data="acleda"
+                    "🟡 អេស៊ីលីដា", callback_data="acleda"
                 )]
             ])
         )
