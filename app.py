@@ -332,7 +332,10 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
 
     elif data == "contact":
-        await q.message.reply_text("📞 សូមទាក់ទង Admin lB Store។")
+    await q.message.reply_text(
+        "📞 ទំនាក់ទំនង Admin lB Store\n"
+        "☎️ លេខទូរសព្ទ៖ 012345678"
+    )
 
     elif data == "add":
         if not is_admin(uid):
