@@ -753,7 +753,7 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await context.bot.send_photo(
                     ADMIN_ID,
                     photo_id,
-                    caption=f"បង្កាន់ដៃថ្មី Order #{order_id}\n👤 អតិថិជន៖ <a href="tg://user?id={uid}">{uid}</a>'
+                    caption=f"បង្កាន់ដៃថ្មី Order #{order_id}\n"អតិថិជន៖ <a href="tg://user?id={uid}">{uid}</a>'
                 )
             except Exception:
                 logger.exception("Could not notify admin about receipt")
