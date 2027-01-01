@@ -750,13 +750,20 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         if ADMIN_ID:
             try:
-                await context.bot.send_photo(
-                    ADMIN_ID,
-                    photo_id,
-                    caption=f"បង្កាន់ដៃថ្មី Order #{order_id}\n"អតិថិជន៖ <a href="tg://user?id={uid}">{uid}</a>'
-                )
-            except Exception:
-                logger.exception("Could not notify admin about receipt")
+    user = update.effective_user
+    customer_name = user.full_name or str(uid)
+
+    await context.bot.send_photo(
+        chat_id=ADMIN_ID,
+        photo=photo_id,
+        caption=(
+            f"បង្កាន់ដៃថ្មី Order #{order_id}\n"
+            f'👤 អតិថិជន៖ <a href="tg://user?id={uid}">{customer_name}</a>'
+        ),
+        parse_mode="HTML"
+    )
+except Exception:
+    logger.exception("Could not notify admin about receipt")
 
 
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
