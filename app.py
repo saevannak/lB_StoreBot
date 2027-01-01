@@ -331,12 +331,12 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     f"ស្ថានភាព៖ {o['status']}"
                 )
 
-    elif data == "contact":
-    await q.message.reply_text(
-        "📞 ទំនាក់ទំនង Admin lB Store\n"
-        "☎️ លេខទូរសព្ទ៖ 0968584887"\n"
-        "☎️ លេខទូរសព្ទ៖ 0884758387"
-    )
+        elif data == "contact":
+        await q.message.reply_text(
+            "📞 ទំនាក់ទំនង Admin lB Store\n\n"
+            "☎️ លេខទី១៖ 0968584887\n"
+            "☎️ លេខទី២៖ 0884758387"
+        )
 
     elif data == "add":
         if not is_admin(uid):
