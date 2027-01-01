@@ -765,7 +765,6 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception:
                 logger.exception("Could not notify admin about receipt")
 
-
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if (
         not is_admin(update.effective_user.id)
