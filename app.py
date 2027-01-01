@@ -295,9 +295,9 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         file = ABA_QR if data == "aba" else ACLEDA_QR
 
         caption = (
-            "🔴 ធនាគារ ABA\nឈ្មោះគណនី៖ VANNAK SAE"
+            "🔴 ABA\nឈ្មោះគណនី៖ VANNAK SAE"
             if data == "aba"
-            else "🟡 ធនាគារ អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
+            else "🟡 អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
         )
 
         if not file.exists():
@@ -330,7 +330,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     f"💰 {money(o['total'])}\n"
                     f"ស្ថានភាព៖ {o['status']}"
                 )
-
+                
         elif data == "contact":
         await q.message.reply_text(
             "📞 ទំនាក់ទំនង Admin lB Store\n\n"
