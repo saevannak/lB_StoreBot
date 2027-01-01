@@ -404,7 +404,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             context.user_data["admin_step"] = "edit_price"
             await update.message.reply_text("បញ្ចូលតម្លៃថ្មី៖")
         elif a_step == "edit_price":
-            try:
+                        try:
                 price_text = str(value).strip().replace(",", "")
                 price = float(price_text)
 
@@ -415,10 +415,10 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
             except (ValueError, TypeError):
                 await update.message.reply_text(
-                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 40000"
-                    )
+                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 40000រៀល"
+                 )
                 
-                return
+                 return
             context.user_data["admin_step"] = "edit_stock"
             await update.message.reply_text("បញ្ចូលស្តុកថ្មី៖")
         elif a_step == "edit_stock":
