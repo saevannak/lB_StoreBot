@@ -334,7 +334,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "contact":
     await q.message.reply_text(
         "📞 ទំនាក់ទំនង Admin lB Store\n"
-        "☎️ លេខទូរសព្ទ៖ 0968584887"
+        "☎️ លេខទូរសព្ទ៖ 0968584887"\n"
         "☎️ លេខទូរសព្ទ៖ 0884758387"
     )
 
