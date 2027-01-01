@@ -279,22 +279,56 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["pcategory"] = category
         context.user_data["admin_step"] = "name"
         await q.message.reply_text("សូមបញ្ចូលឈ្មោះអាវ៖")
+    
     elif data == "orders":
         if not is_admin(uid):
             return
+
         with db() as c:
-            rows = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 20").fetchall()
+            rows = c.execute(
+                "SELECT * FROM orders ORDER BY id DESC LIMIT 20"
+            ).fetchall()
+
         if not rows:
             await q.message.reply_text("មិនទាន់មាន Order ទេ។")
             return
+
         for o in rows:
-            await q.message.reply_text(
-                f"📦 Order #{o['id']}\n👤 {o['name']}\n☎️ {o['phone']}\n"
-                f"📍 {o['address']}\n💰 {money(o['total'])}\nស្ថានភាព៖ {o['status']}"
-            )
+            with db() as c:
+                items = c.execute(
+                    """SELECT name, price, quantity, size
+                       FROM order_items
+                       WHERE order_id = ?""",
+                    (o["id"],)
+                ).fetchall()
 
+            lines = [
+                f"📦 Order #{o['id']}",
+                f"👤 ឈ្មោះ៖ {o['name'] or 'មិនមាន'}",
+                f"☎️ ទូរស័ព្ទ៖ {o['phone'] or 'មិនមាន'}",
+                f"📍 អាសយដ្ឋាន៖ {o['address'] or 'មិនមាន'}",
+                "",
+                "🛍️ ឥវ៉ាន់ដែលបានកម្មង់៖"
+            ]
 
-async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            for i, item in enumerate(items, 1):
+                subtotal = item["price"] * item["quantity"]
+                lines.append(
+                    f"\n{i}. {item['name']}"
+                    f"\n   📏 ទំហំ៖ {item['size'] or 'មិនបានកំណត់'}"
+                    f"\n   🔢 ចំនួន៖ {item['quantity']}"
+                    f"\n   💵 តម្លៃ៖ {money(item['price'])}"
+                    f"\n   សរុប៖ {money(subtotal)}"
+                )
+
+            lines.extend([
+                "",
+                f"💰 សរុប Order៖ {money(o['total'])}",
+                f"📌 ស្ថានភាព៖ {o['status']}"
+            ])
+
+            await q.message.reply_text("\n".join(lines))
+(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     value = (update.message.text or "").strip()
     a_step = context.user_data.get("admin_step")
