@@ -33,6 +33,10 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_FILE = DATA_DIR / "store.db"
 
 
+def money(amount):
+    return f"${float(amount):,.2f}"
+
+
 def db():
     conn = sqlite3.connect(DB_FILE, timeout=30)
     conn.row_factory = sqlite3.Row
@@ -110,7 +114,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.clear()
     await update.message.reply_text(
         "❤️ សូមស្វាគមន៍មកកាន់ lB Store!\n"
-        "ហាងលក់ទំនិញចម្រុះ 🛍️\n\n"
+        "ហាងលក់ទំនិញចម្រុះ 🛍️\n"
+        "💵 រូបិយប័ណ្ណ៖ USD ($)\n\n"
         "សូមជ្រើសរើសមុខងារ៖",
         reply_markup=main_menu()
     )
@@ -141,7 +146,7 @@ async def show_products(message):
     for p in products:
         caption = (
             f"🛍️ {p['name']}\n"
-            f"💵 តម្លៃ៖ {p['price']:,.0f} ៛\n"
+            f"💵 តម្លៃ៖ {money(p['price'])}\n"
             f"📦 ស្តុក៖ {p['stock']}"
         )
 
@@ -187,10 +192,10 @@ async def show_cart(message, context, uid):
                 subtotal = p["price"] * qty
                 total += subtotal
                 lines.append(
-                    f"\n{p['name']} × {qty} = {subtotal:,.0f} ៛"
+                    f"\n{p['name']} × {qty} = {money(subtotal)}"
                 )
 
-    lines.append(f"\n\n💰 សរុប៖ {total:,.0f} ៛")
+    lines.append(f"\n\n💰 សរុប៖ {money(total)}")
 
     await message.reply_text(
         "".join(lines),
@@ -322,7 +327,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
             for o in rows:
                 await q.message.reply_text(
                     f"📦 Order #{o['id']}\n"
-                    f"💰 {o['total']:,.0f} ៛\n"
+                    f"💰 {money(o['total'])}\n"
                     f"ស្ថានភាព៖ {o['status']}"
                 )
 
@@ -356,7 +361,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"👤 {o['name']}\n"
                 f"☎️ {o['phone']}\n"
                 f"📍 {o['address']}\n"
-                f"💰 {o['total']:,.0f} ៛\n"
+                f"💰 {money(o['total'])}\n"
                 f"ស្ថានភាព៖ {o['status']}"
             )
 
@@ -377,17 +382,19 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
             context.user_data["pname"] = value
             context.user_data["admin_step"] = "price"
-            await update.message.reply_text("បញ្ចូលតម្លៃជារៀល៖")
+            await update.message.reply_text(
+                "បញ្ចូលតម្លៃជាដុល្លារ ($)៖\nឧទាហរណ៍៖ 10.50"
+            )
             return
 
         elif a_step == "price":
             try:
-                price = float(value.replace(",", ""))
+                price = float(value.replace(",", "").replace("$", "").strip())
                 if not price > 0:
                     raise ValueError
             except (ValueError, TypeError):
                 await update.message.reply_text(
-                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 40000"
+                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 10.50"
                 )
                 return
 
@@ -484,7 +491,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"✅ បានទទួលការបញ្ជាទិញដោយជោគជ័យ!\n"
             f"📦 លេខ Order៖ #{order_id}\n"
-            f"💰 សរុប៖ {total:,.0f} ៛\n\n"
+            f"💰 សរុប៖ {money(total)}\n\n"
             f"សូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("🔴 ធនាគារ អេប៊ីអេ", callback_data="aba")],
@@ -513,7 +520,7 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"✅ បានបន្ថែមទំនិញ!\n"
             f"{name}\n"
-            f"តម្លៃ៖ {price:,.0f} ៛\n"
+            f"តម្លៃ៖ {money(price)}\n"
             f"ស្តុក៖ {stock}",
             reply_markup=admin_menu()
         )
@@ -574,7 +581,7 @@ async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
         f"✅ បានបន្ថែមទំនិញរួចរាល់!\n"
-        f"{name}\n{price:,.0f} ៛\nស្តុក៖ {stock}",
+        f"{name}\n{money(price)}\nស្តុក៖ {stock}",
         reply_markup=admin_menu()
     )
 
