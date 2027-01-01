@@ -278,8 +278,8 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             "💳 សូមជ្រើសរើសធនាគារ៖",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("🔴 ធនាគារ អេប៊ីអេ", callback_data="aba")],
-                [InlineKeyboardButton("🟡 ធនាគារ អេស៊ីលីដា", callback_data="acleda")]
+                [InlineKeyboardButton("🔴 ABA", callback_data="aba")],
+                [InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")]
             ])
         )
 
@@ -295,7 +295,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         file = ABA_QR if data == "aba" else ACLEDA_QR
 
         caption = (
-            "🔴 ធនាគារ អេប៊ីអេ\nឈ្មោះគណនី៖ VANNAK SAE"
+            "🔴 ធនាគារ ABA\nឈ្មោះគណនី៖ VANNAK SAE"
             if data == "aba"
             else "🟡 ធនាគារ អេស៊ីលីដា\nឈ្មោះគណនី៖ សែ វណ្ណៈ"
         )
@@ -334,7 +334,8 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif data == "contact":
     await q.message.reply_text(
         "📞 ទំនាក់ទំនង Admin lB Store\n"
-        "☎️ លេខទូរសព្ទ៖ 012345678"
+        "☎️ លេខទូរសព្ទ៖ 0968584887"
+        "☎️ លេខទូរសព្ទ៖ 0884758387"
     )
 
     elif data == "add":
