@@ -389,7 +389,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
             except (ValueError, TypeError):
                 await update.message.reply_text(
-                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 40000៛"
+                    "សូមបញ្ចូលតម្លៃជាលេខវិជ្ជមាន។ ឧទាហរណ៍៖ 40000"
                 )
                 return
             context.user_data["pprice"] = price
