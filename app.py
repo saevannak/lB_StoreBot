@@ -742,14 +742,14 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
             )
 
-        context.user_data.pop("step", None)
+                context.user_data.pop("step", None)
         await update.message.reply_text(
             "📨 បានទទួលរូបបង្កាន់ដៃហើយ! "
             "សូមរង់ចាំការផ្ទៀងផ្ទាត់ការទូទាត់។"
         )
 
         if ADMIN_ID:
-                try:
+            try:
                 user = update.effective_user
                 customer_name = user.full_name or str(uid)
 
@@ -763,6 +763,9 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     parse_mode="HTML"
                 )
             except Exception:
+                logger.exception(
+                    "Could not notify admin about receipt"
+                )
                 logger.exception("Could not notify admin about receipt")
 
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
