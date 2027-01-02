@@ -744,6 +744,48 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         await update.message.reply_text(
             f"✅ បានទទួលការបញ្ជាទិញដោយជោគជ័យ!\n"
+                    # Notify admin about new order
+        if ADMIN_ID:
+            try:
+                lines = [
+                    f"📦 មាន Order ថ្មី #{order_id}",
+                    "",
+                    f"👤 ឈ្មោះ៖ {context.user_data.get('customer_name', '')}",
+                    f"☎️ ទូរស័ព្ទ៖ {context.user_data.get('customer_phone', '')}",
+                    f"📍 អាសយដ្ឋាន៖ {value}",
+                    "",
+                    "🛍️ ទំនិញដែលបានកម្មង់៖"
+                ]
+
+                for index, (product, size, qty) in enumerate(valid_items, 1):
+                    lines.extend([
+                        f"",
+                        f"{index}. 👕 {product['name']}",
+                        f"📏 ទំហំ៖ {size}",
+                        f"🔢 ចំនួន៖ {qty}",
+                        f"💵 តម្លៃ៖ {money(product['price'])}",
+                        f"💰 សរុប៖ {money(product['price'] * qty)}"
+                    ])
+
+                lines.extend([
+                    "",
+                    f"💰 សរុប Order៖ {money(total)}",
+                    "📌 ស្ថានភាព៖ បានទទួល Order"
+                ])
+
+                await context.bot.send_message(
+                    chat_id=ADMIN_ID,
+                    text="\n".join(lines),
+                    reply_markup=InlineKeyboardMarkup([[
+                        InlineKeyboardButton(
+                            "👤 បើក Chat អតិថិជន",
+                            url=f"tg://user?id={uid}"
+                        )
+                    ]])
+                )
+
+            except Exception:
+                logger.exception("Failed to notify admin about new order")
             f"📦 លេខ Order៖ #{order_id}\n"
             f"💰 សរុប៖ {money(total)}\n\n"
             f"សូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
