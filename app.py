@@ -141,7 +141,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def dbcheck(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         return
 
@@ -150,24 +150,28 @@ async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "SELECT COUNT(*) FROM orders"
         ).fetchone()[0]
 
-        latest = c.execute(
-            "SELECT id, user_id, name, total, created_at "
-            "FROM orders ORDER BY id DESC LIMIT 5"
-        ).fetchall()
+        rows = c.execute("""
+            SELECT id, user_id, name, phone, total, status, created_at
+            FROM orders
+            ORDER BY id DESC
+            LIMIT 10
+        """).fetchall()
 
     result = (
-        f"📊 Database ពិនិត្យ\n"
-        f"📁 ទីតាំង៖ {DB_FILE}\n"
-        f"📦 ចំនួន Order៖ {count}\n\n"
+        "📊 ព័ត៌មាន Database lB Store\n\n"
+        f"📁 Database៖ {DB_FILE}\n"
+        f"📦 ចំនួន Order សរុប៖ {count}\n\n"
     )
 
-    for o in latest:
+    for o in rows:
         result += (
-            f"Order #{o['id']}\n"
-            f"ឈ្មោះ៖ {o['name']}\n"
-            f"User ID៖ {o['user_id']}\n"
-            f"សរុប៖ {money(o['total'])}\n\n"
+            f"📦 Order #{o['id']}\n"
+            f"👤 ឈ្មោះ៖ {o['name'] or 'មិនមាន'}\n"
+            f"☎️ ទូរស័ព្ទ៖ {o['phone'] or 'មិនមាន'}\n"
+            f"💰 សរុប៖ {money(o['total'] or 0)}\n"
+            f"📌 ស្ថានភាព៖ {o['status'] or 'មិនមាន'}\n\n"
         )
+
 
     await update.message.reply_text(result)
     if not is_admin(update.effective_user.id):
@@ -857,6 +861,7 @@ async def run_bot():
     application = Application.builder().token(TOKEN).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("admin", admin))
+    application.add_handler(CommandHandler("dbcheck", dbcheck))
     application.add_handler(CommandHandler("skip", skip_photo))
     application.add_handler(CommandHandler("cancel", cancel))
     application.add_handler(CallbackQueryHandler(buttons))
