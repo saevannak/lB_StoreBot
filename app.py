@@ -173,11 +173,10 @@ async def dbcheck(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_admin(update.effective_user.id)
-        await update.message.reply_text(result)
     if not is_admin(update.effective_user.id):
         await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិ Admin ទេ។")
         return
+
     context.user_data.clear()
     await update.message.reply_text(
         "👨‍💼 ផ្ទាំងគ្រប់គ្រង lB Store",
