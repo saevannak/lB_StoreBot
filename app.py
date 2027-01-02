@@ -172,8 +172,9 @@ async def dbcheck(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"📌 ស្ថានភាព៖ {o['status'] or 'មិនមាន'}\n\n"
         )
 
-
-    await update.message.reply_text(result)
+async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id)
+        await update.message.reply_text(result)
     if not is_admin(update.effective_user.id):
         await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិ Admin ទេ។")
         return
