@@ -143,6 +143,34 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
+        return
+
+    with db() as c:
+        count = c.execute(
+            "SELECT COUNT(*) FROM orders"
+        ).fetchone()[0]
+
+        latest = c.execute(
+            "SELECT id, user_id, name, total, created_at "
+            "FROM orders ORDER BY id DESC LIMIT 5"
+        ).fetchall()
+
+    result = (
+        f"📊 Database ពិនិត្យ\n"
+        f"📁 ទីតាំង៖ {DB_FILE}\n"
+        f"📦 ចំនួន Order៖ {count}\n\n"
+    )
+
+    for o in latest:
+        result += (
+            f"Order #{o['id']}\n"
+            f"ឈ្មោះ៖ {o['name']}\n"
+            f"User ID៖ {o['user_id']}\n"
+            f"សរុប៖ {money(o['total'])}\n\n"
+        )
+
+    await update.message.reply_text(result)
+    if not is_admin(update.effective_user.id):
         await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិ Admin ទេ។")
         return
     context.user_data.clear()
