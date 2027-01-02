@@ -1,4 +1,3 @@
-
 import os
 import logging
 import asyncio
@@ -231,7 +230,6 @@ async def show_cart(message, context, uid):
     )
 
 
-
 async def send_order_details(message, order, is_admin_view=False):
     """Show order details with clickable customer contact buttons."""
     with db() as c:
@@ -272,9 +270,7 @@ async def send_order_details(message, order, is_admin_view=False):
                 )
             )
 
-        keyboard = InlineKeyboardMarkup(
-            [buttons] if buttons else []
-        ) if buttons else None
+        keyboard = InlineKeyboardMarkup([buttons]) if buttons else None
     else:
         keyboard = None
 
@@ -328,7 +324,6 @@ async def send_order_details(message, order, is_admin_view=False):
         f"💰 សរុប Order៖ {money(order['total'] or 0)}\n"
         f"📌 ស្ថានភាព៖ {order['status'] or 'មិនទាន់កំណត់'}"
     )
-
 
 
 async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -419,11 +414,11 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.message.reply_text(
             "💳 សូមជ្រើសរើសធនាគារ៖",
             reply_markup=InlineKeyboardMarkup([
-    [
-        InlineKeyboardButton("🔴 ABA", callback_data="aba"),
-        InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")
-    ]
-])
+                [
+                    InlineKeyboardButton("🔴 ABA", callback_data="aba"),
+                    InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")
+                ]
+            ])
         )
 
     elif data in ("aba", "acleda"):
@@ -456,22 +451,40 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
     elif data == "myorders":
-        with db() as c:
-            rows = c.execute(
-                """
-                SELECT * FROM orders
-                WHERE user_id=?
-                ORDER BY id DESC
-                LIMIT 10
-                """,
-                (uid,)
-            ).fetchall()
+        if is_admin(uid):
+            with db() as c:
+                rows = c.execute(
+                    "SELECT * FROM orders ORDER BY id DESC LIMIT 50"
+                ).fetchall()
 
-        if not rows:
-            await q.message.reply_text("អ្នកមិនទាន់មាន Order ទេ។")
-        else:
+            if not rows:
+                await q.message.reply_text("📦 មិនទាន់មាន Order ទេ។")
+                return
+
             for order in rows:
-                await send_order_details(q.message, order)
+                await send_order_details(
+                    q.message, order, is_admin_view=True
+                )
+        else:
+            with db() as c:
+                rows = c.execute(
+                    """
+                    SELECT * FROM orders
+                    WHERE user_id=?
+                    ORDER BY id DESC
+                    LIMIT 10
+                    """,
+                    (uid,)
+                ).fetchall()
+
+            if not rows:
+                await q.message.reply_text("អ្នកមិនទាន់មាន Order ទេ។")
+                return
+
+            for order in rows:
+                await send_order_details(
+                    q.message, order, is_admin_view=False
+                )
 
     elif data == "contact":
         await q.message.reply_text(
@@ -703,11 +716,11 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"💰 សរុប៖ {money(total)}\n\n"
             f"សូមជ្រើសរើសធនាគារដើម្បីទូទាត់៖",
             reply_markup=InlineKeyboardMarkup([
-    [
-        InlineKeyboardButton("🔴 ABA", callback_data="aba"),
-        InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")
-    ]
-])
+                [
+                    InlineKeyboardButton("🔴 ABA", callback_data="aba"),
+                    InlineKeyboardButton("🟡 អេស៊ីលីដា", callback_data="acleda")
+                ]
+            ])
         )
 
 
@@ -771,7 +784,7 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
             )
 
-                context.user_data.pop("step", None)
+        context.user_data.pop("step", None)
         await update.message.reply_text(
             "📨 បានទទួលរូបបង្កាន់ដៃហើយ! "
             "សូមរង់ចាំការផ្ទៀងផ្ទាត់ការទូទាត់។"
@@ -792,9 +805,8 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     parse_mode="HTML"
                 )
             except Exception:
-                logger.exception("Could not notify admin about receipt"
-                )
                 logger.exception("Could not notify admin about receipt")
+
 
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if (
