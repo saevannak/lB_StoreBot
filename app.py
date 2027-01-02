@@ -742,9 +742,8 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data.clear()
         context.user_data["last_order"] = order_id
 
-        await update.message.reply_text(
+await update.message.reply_text(
             f"✅ បានទទួលការបញ្ជាទិញដោយជោគជ័យ!\n"
-                    # Notify admin about new order
         if ADMIN_ID:
             try:
                 lines = [
